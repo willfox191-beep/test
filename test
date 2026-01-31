@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess the Picture! 🧩</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(45deg, #ffeb3b, #e91e63, #4caf50); 
+            text-align: center; 
+            padding: 20px; 
+            margin: 0; 
+            min-height: 100vh;
+        }
+        h1 { font-size: 3em; color: #fff; text-shadow: 3px 3px #000; margin-bottom: 10px; }
+        #game { max-width: 600px; margin: 0 auto; background: rgba(255,255,255,0.95); border-radius: 25px; padding: 30px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+        #puzzle { 
+            width: 250px; height: 250px; margin: 20px auto; 
+            border-radius: 20px; border: 8px solid #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            background-size: cover; background-position: center; 
+            filter: blur(4px); transition: all 0.5s ease; 
+        }
+        #puzzle.reveal { filter: none; transform: scale(1.1); }
+        button { 
+            font-size: 2.5em; padding: 25px 30px; margin: 15px; 
+            border: none; border-radius: 20px; cursor: pointer; 
+            transition: all 0.3s; box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        button:hover { transform: scale(1.1) rotate(5deg); }
+        button:active { transform: scale(0.95); }
+        .option { background: linear-gradient(45deg, #ff9800, #ff5722); color: white; width: 140px; height: 140px; font-size: 4em; }
+        .option.correct { background: linear-gradient(45deg, #4caf50, #8bc34a); animation: bounce 0.6s, sparkle 1s infinite; }
+        .option.wrong { background: #f44336; animation: shake 0.5s; }
+        #startBtn { background: linear-gradient(45deg, #2196f3, #21cbf3); color: white; font-size: 3em; padding: 35px 60px; }
+        #lives { font-size: 2.5em; color: #e91e63; margin: 10px 0; }
+        #stars { font-size: 4.5em; color: #ffd700; text-shadow: 2px 2px #000; }
+        #score { font-size: 2em; color: #2196f3; font-weight: bold; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-20px); } 60% { transform: translateY(-10px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        @keyframes sparkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; transform: scale(1.2); } }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div id="game">
+        <h1>Guess the Picture! 🧩✨</h1>
+        <div id="lives">❤️❤️❤️</div>
+        <div id="stars">⭐⭐⭐</div>
+        <div id="score">Score: <span id="scoreNum">0</span></div>
+        
+        <div id="puzzle"></div>
+        <p id="instruction" style="font-size: 1.8em; color: #333; margin: 20px 0;">What is this picture? 🕵️</p>
+        
+        <button id="startBtn" onclick="newPuzzle()">🎮 New Picture Puzzle</button>
+        <div id="options" class="hidden"></div>
+        <button id="nextBtn" class="hidden" onclick="newPuzzle()" style="background: linear-gradient(45deg, #9c27b0, #e91e63); color: white; font-size: 2em;">Next Puzzle 🎉</button>
+    </div>
+
+    <script>
+        const puzzles = [
+            { name: 'Apple', emoji: '🍎', puzzleBg: 'radial-gradient(circle, #ff4757 0%, #ff6b7a 50%, #fff 100%)', fullBg: 'radial-gradient(circle, #ff4757 0%, #ff6b7a 74%)' },
+            { name: 'Cat', emoji: '🐱', puzzleBg: 'repeating-linear-gradient(45deg, #f39c12 0, #f39c12 10px, #e67e22 10px, #e67e22 20px)', fullBg: 'radial-gradient(circle, #f39c12 0%, #e67e22 70%)' },
+            { name: 'Car', emoji: '🚗', puzzleBg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', fullBg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+            { name: 'Ball', emoji: '⚽', puzzleBg: 'conic-gradient(from 0deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57, #ff6b6b)', fullBg: 'conic-gradient(from 0deg, #ff6b6b, #4ecdc4, #45b7d1)' },
+            { name: 'Ice Cream', emoji: '🍦', puzzleBg: 'radial-gradient(ellipse at top, #ffecd2 0%, #fcb69f 50%, #ff8a80 100%)', fullBg: 'radial-gradient(ellipse at top, #ffecd2 0%, #fcb69f 50%)' },
+            { name: 'Dog', emoji: '🐶', puzzleBg: 'linear-gradient(45deg, #f093fb 0%, #f5576c 100%)', fullBg: 'linear-gradient(45deg, #f093fb 0%, #f5576c 70%)' },
+            { name: 'Heart', emoji: '❤️', puzzleBg: 'radial-gradient(circle at 30% 30%, #ff9ff3 0%, #f8b500 50%, #00d2d3 100%)', fullBg: 'radial-gradient(circle at 30% 30%, #ff9ff3 0%, #f8b500 50%)' },
+            { name: 'Sun', emoji: '☀️', puzzleBg: 'radial-gradient(circle, #ffd23f 0%, #ffed4e 50%, #ffe47a 100%)', fullBg: 'radial-gradient(circle, #ffd23f 0%, #ffed4e 70%)' },
+            { name: 'Cake', emoji: '🎂', puzzleBg: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', fullBg: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 70%)' },
+            { name: 'Star', emoji: '⭐', puzzleBg: 'conic-gradient(from 90deg, #ffecd2 0deg, #fcb69f 90deg, #ff8a80 180deg, #a8edea 270deg)', fullBg: 'conic-gradient(#ffecd2 0deg, #fcb69f 120deg, #ff8a80 240deg)' }
+        ];
+
+        let currentPuzzle = 0;
+        let lives = 3;
+        let score = 0;
+        let answered = false;
+
+        const livesEl = document.getElementById('lives');
+        const starsEl = document.getElementById('stars');
+        const scoreEl = document.getElementById('scoreNum');
+        const puzzleEl = document.getElementById('puzzle');
+        const optionsEl = document.getElementById('options');
+        const instructionEl = document.getElementById('instruction');
+        const startBtn = document.getElementById('startBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function newPuzzle() {
+            currentPuzzle = Math.floor(Math.random() * puzzles.length);
+            lives = 3;
+            answered = false;
+            updateDisplay();
+            puzzleEl.style.background = puzzles[currentPuzzle].puzzleBg;
+            puzzleEl.classList.remove('reveal');
+            optionsEl.classList.add('hidden');
+            startBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            instructionEl.textContent = 'Click for a new picture puzzle! 🧩';
+        }
+
+        function updateDisplay() {
+            livesEl.textContent = '❤️'.repeat(lives);
+            scoreEl.textContent = score;
+        }
+
+        function showOptions() {
+            const puzzle = puzzles[currentPuzzle];
+            const options = [puzzle.emoji];
+            while (options.length < 4) {
+                const randomEmoji = puzzles[Math.floor(Math.random() * puzzles.length)].emoji;
+                if (!options.includes(randomEmoji)) options.push(randomEmoji);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            optionsEl.innerHTML = '';
+            options.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = emoji;
+                btn.onclick = () => guess(emoji);
+                optionsEl.appendChild(btn);
+            });
+            optionsEl.classList.remove('hidden');
+            instructionEl.textContent = 'Tap the picture you see! 👆';
+        }
+
+        function guess(emoji) {
+            if (answered) return;
+            answered = true;
+            const puzzle = puzzles[currentPuzzle];
+            const buttons = document.querySelectorAll('.option');
+            buttons.forEach(btn => {
+                if (btn.textContent === puzzle.emoji) {
+                    btn.classList.add('correct');
+                    setTimeout(() => {
+                        puzzleEl.style.background = puzzle.fullBg;
+                        puzzleEl.classList.add('reveal');
+                        score += lives * 10;
+                        updateDisplay();
+                        playSound('win');
+                    }, 300);
+                } else {
+                    btn.classList.add('wrong');
+                }
+            });
+            if (emoji !== puzzle.emoji) {
+                lives--;
+                updateDisplay();
+                playSound('wrong');
+                if (lives <= 0) {
+                    instructionEl.textContent = `Game Over! It was ${puzzle.emoji} ${puzzle.name}`;
+                    nextBtn.classList.remove('hidden');
+                } else {
+                    setTimeout(() => instructionEl.textContent = 'Try again!', 1500);
+                }
+            } else {
+                starsEl.textContent = '⭐⭐⭐⭐⭐';
+                instructionEl.textContent = `Yes! It\'s ${puzzle.emoji} ${puzzle.name}! 🎉`;
+                nextBtn.classList.remove('hidden');
+                startBtn.classList.add('hidden');
+            }
+            setTimeout(() => buttons.forEach(btn => btn.disabled = true), 1000);
+        }
+
+        function playSound(type) {
+            // Simple beep using Web Audio API
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            if (type === 'win') {
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            } else {
+                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            }
+            oscillator.start(audioCtx.currentTime);
+            oscillator.stop(audioCtx.curren
+tTime + 0.5);
+        }
+
+        // Initialize
+        newPuzzle();
+    </script>
+</body>
+</html>
